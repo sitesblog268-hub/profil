@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Hub - Monetized Edition</title>
+    <style>
+        :root {
+            --primary: #0095f6;
+            --danger: #ed4956;
+            --bg: #fafafa;
+            --online: #2ecc71;
+            --accent: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+        }
+
+        body { font-family: -apple-system, sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; padding: 20px; padding-bottom: 70px; }
+        
+        .card { background: white; width: 100%; max-width: 450px; border-radius: 15px; border: 1px solid #dbdbdb; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; }
+
+        /* HEADER */
+        .header { padding: 25px 20px; text-align: center; border-bottom: 1px solid #eee; position: relative; }
+        .video-logo { width: 70px; height: 70px; background: var(--accent); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+        .play-icon { width: 0; height: 0; border-top: 12px solid transparent; border-bottom: 12px solid transparent; border-left: 20px solid white; margin-left: 5px; }
+        
+        /* ADS STYLING */
+        .ads-container { 
+            background: #fdfdfd; 
+            border: 1px dashed #bbb; 
+            margin: 15px; 
+            padding: 10px; 
+            text-align: center; 
+            font-size: 11px; 
+            color: #999;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+
+        /* Video Feed */
+        .video-feed { padding: 0 15px 15px; display: flex; flex-direction: column; gap: 20px; }
+        .video-item { background: white; border-radius: 12px; overflow: hidden; border: 1px solid #eee; }
+        .video-title { padding: 12px; font-weight: bold; font-size: 15px; color: #262626; }
+        video { width: 100%; display: block; height: 230px; background: #000; object-fit: cover; }
+
+        /* STICKY BOTTOM AD */
+        .sticky-ads {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: #fff; border-top: 1px solid #ddd;
+            height: 60px; display: flex; align-items: center; justify-content: center;
+            z-index: 999; font-size: 10px; color: #888;
+        }
+
+        /* Status & Admin */
+        .online-status { font-size: 12px; color: #666; margin-top: 5px; }
+        .admin-login-btn { position: absolute; top: 10px; right: 10px; background: #eee; border: none; padding: 5px; border-radius: 5px; cursor: pointer; }
+        .btn-follow { width: 90%; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; background: var(--primary); color: white; margin-top: 10px; }
+        .pagination { display: flex; justify-content: center; gap: 10px; padding: 20px; }
+        .btn-nav { background: white; border: 1px solid #ddd; padding: 8px 15px; border-radius: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="header">
+        <button class="admin-login-btn" onclick="openAdmin()">⚙️</button>
+        <div class="video-logo"><div class="play-icon"></div></div>
+        <h3 style="margin: 0;">Video Hub</h3>
+        <div class="online-status"><span id="userOnline">124</span> User Online</div>
+        <button id="followBtn" class="btn-follow" onclick="handleFollow()">Follow</button>
+    </div>
+
+    <div class="ads-container">
+        <div id="top-ads"><script>
+  atOptions = {
+    'key' : '90fe6b96bcb087940a1b55ba2a059953',
+    'format' : 'iframe',
+    'height' : 250,
+    'width' : 300,
+    'params' : {}
+  };
+</script>
+<script src="https://venisonglum.com/90fe6b96bcb087940a1b55ba2a059953/invoke.js"></script></div>
+    </div>
+
+    <div id="videoContainer" class="video-feed"></div>
+
+    <div class="ads-container">
+        <div id="middle-ads"><script>
+  atOptions = {
+    'key' : 'b7d561ea23831a6a6d71bb9ab62403d4',
+    'format' : 'iframe',
+    'height' : 50,
+    'width' : 320,
+    'params' : {}
+  };
+</script>
+<script src="https://venisonglum.com/b7d561ea23831a6a6d71bb9ab62403d4/invoke.js"></script></div>
+    </div>
+
+    <div class="pagination">
+        <button id="prevBtn" class="btn-nav" onclick="changePage(-1)">Back</button>
+        <button id="nextBtn" class="btn-nav" onclick="changePage(1)">Next</button>
+    </div>
+</div>
+
+<div class="sticky-ads">
+    <div id="bottom-sticky-ads">IKLAN MELAYANG (ANCHOR ADS)</div>
+</div>
+
+<div id="adminPanel" style="display:none; position:fixed; top:0; background:white; width:100%; max-width:450px; z-index:1000; padding:20px; border-bottom:2px solid red;">
+    <input type="text" id="videoTitleInput" placeholder="Judul..." style="width:100%; margin-bottom:10px;">
+    <input type="text" id="videoUrlInput" placeholder="URL .mp4..." style="width:100%; margin-bottom:10px;">
+    <button onclick="addNewPost()">Publish</button>
+    <button onclick="closeAdmin()">Batal</button>
+</div>
+
+<script>
+    // Konfigurasi Dasar
+    const PASS_KEY = "1234";
+    let currentPage = 0;
+    const itemsPerPage = 3;
+    let myPosts = JSON.parse(localStorage.getItem('titledVideos')) || [
+        { title: "Big Buck Bunny", url: "https://www.w3schools.com/html/mov_bbb.mp4" },
+        { title: "Sample Video", url: "https://www.w3schools.com/html/movie.mp4" }
+    ];
+
+    function renderFeed() {
+        const container = document.getElementById('videoContainer');
+        container.innerHTML = '';
+        const start = currentPage * itemsPerPage;
+        const end = start + itemsPerPage;
+        const visiblePosts = myPosts.slice(start, end);
+
+        visiblePosts.forEach((post, index) => {
+            const item = document.createElement('div');
+            item.className = 'video-item';
+            item.innerHTML = `
+                <div class="video-title">${post.title}</div>
+                <video autoplay muted loop playsinline controls><source src="${post.url}" type="video/mp4"></video>
+            `;
+            container.appendChild(item);
+        });
+
+        document.getElementById('prevBtn').disabled = (currentPage === 0);
+        document.getElementById('nextBtn').disabled = (end >= myPosts.length);
+    }
+
+    // Fungsi lainnya (Admin, Page, Online) sama seperti sebelumnya
+    function changePage(s) { currentPage += s; renderFeed(); window.scrollTo(0,0); }
+    function openAdmin() { if(prompt("Pass:") === PASS_KEY) document.getElementById('adminPanel').style.display='block'; }
+    function closeAdmin() { document.getElementById('adminPanel').style.display='none'; }
+    function addNewPost() {
+        const t = document.getElementById('videoTitleInput').value;
+        const u = document.getElementById('videoUrlInput').value;
+        if(t && u) { myPosts.unshift({title:t, url:u}); localStorage.setItem('titledVideos', JSON.stringify(myPosts)); location.reload(); }
+    }
+
+    window.onload = renderFeed;
+</script>
+
+</body>
+</html>
